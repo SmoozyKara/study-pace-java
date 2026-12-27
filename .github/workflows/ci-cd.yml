@@ -1,0 +1,30 @@
+name: Study Pace CI
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: pom.xml
+      - name: Build and test
+        run: mvn -B -ntp clean verify
+      - name: Check executable JAR
+        run: |
+          result=$(java -jar target/study-pace.jar 100 7)
+          echo "$result"
+          test "$result" = "2 x 15 + 5 x 14"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: study-pace
+          path: target/study-pace.jar
+          if-no-files-found: error
+          retention-days: 30
