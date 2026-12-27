@@ -1,0 +1,40 @@
+name: Study Pace Docker
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/smoozykara/study-pace-java
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and check local image
+        run: |
+          docker build -t study-pace .
+          test "$(docker run --rm study-pace)" = "2 x 15 + 5 x 14"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag and push
+        run: |
+          tag="v1.0.${GITHUB_RUN_NUMBER}"
+          docker tag study-pace "$IMAGE:$tag"
+          docker push "$IMAGE:$tag"
+      - name: Pull and run published image
+        run: |
+          ref="$IMAGE:v1.0.${GITHUB_RUN_NUMBER}"
+          docker image rm "$ref" study-pace
+          docker pull "$ref"
+          result=$(docker run --rm "$ref" 100 7)
+          echo "$result"
+          test "$result" = "2 x 15 + 5 x 14"
